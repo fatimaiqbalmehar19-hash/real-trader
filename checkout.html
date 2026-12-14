@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Checkout - Real Trader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#FFFFE0;padding:12px;padding-bottom:40px}
+.top{background:#FF0000;color:#fff;padding:12px;text-align:center;font-size:20px;font-weight:bold}
+.box{background:#fff;margin:12px 0;padding:15px;border:2px solid #FFFF00;outline:1px solid #FF0000;border-radius:10px}
+input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ccc;border-radius:8px}
+button{width:100%;padding:12px;border:none;border-radius:10px;background:#FF0000;color:#fff;font-size:16px;font-weight:bold;margin-top:8px}
+.chatbox{height:220px;overflow-y:auto;border:1px solid #ddd;padding:10px;border-radius:10px;background:#fafafa}
+.msg{padding:8px;margin:5px;border-radius:10px}
+.me{background:#dcf8c6;text-align:right}
+.adminMsg{background:#fff;border:1px solid #ddd}
+</style>
+</head>
+<body>
+<div class="top">Checkout - Real Trader</div>
+
+<div class="box">
+<h3 id="itemName">Item</h3>
+<p id="itemPrice"></p>
+<input id="cname" placeholder="Your Name">
+<input id="cphone" placeholder="Phone Number">
+<input id="caddress" placeholder="Delivery Address">
+<label><b>City</b></label>
+<select id="city">
+<option>City - Ask Admin</option>
+<option>Gujranwala</option>
+<option>Lahore</option>
+<option>Sialkot</option>
+<option>Islamabad</option>
+<option>Karachi</option>
+<option>Other City - Ask Admin</option>
+</select>
+<p><b>Delivery Charges: Ask Admin - Ask in Chat</b></p>
+<button onclick="placeOrder()">Proceed to Order</button>
+</div>
+
+<div class="box" id="chatSection" style="display:none">
+<h3 style="color:#FF0000;">Chat with Admin - Inside App</h3>
+<p style="font-size:13px;">Order Placed! Now Ask Delivery Charges Here.</p>
+<div class="chatbox" id="chatBox"></div>
+<input id="chatInput" placeholder="Write Message... How much is delivery?" style="width:100%;padding:11px;margin-top:8px;border:1px solid #ccc;border-radius:8px;">
+<button onclick="sendMsg()" style="background:#FFFF00;color:#000;border:1px solid #FF0000;">Send Message</button>
+<br><br>
+<a href="index.html" style="color:#FF0000;font-weight:bold;">Back to Home</a>
+</div>
+
+<script>
+let item = localStorage.getItem('checkoutItem')||'Commode Set 1';
+let price = localStorage.getItem('checkoutPrice')||'12500';
+document.getElementById('itemName').innerText = item;
+document.getElementById('itemPrice').innerText = 'Price: Rs. '+price;
+
+function placeOrder(){
+  let name=document.getElementById('cname').value;
+  let phone=document.getElementById('cphone').value;
+  let address=document.getElementById('caddress').value;
+  let city=document.getElementById('city').value;
+  if(!name || !phone || !address){ alert('Please Enter Name, Phone and Address'); return; }
+
+  // Save Order - Even if City is Ask Admin, Order will be placed, Not Blocked
+  let orders=JSON.parse(localStorage.getItem('orders')||'[]');
+  orders.push({name:name, phone:phone, address:address, city:city, item:item, price:price, date:new Date().toLocaleString()});
+  localStorage.setItem('orders', JSON.stringify(orders));
+
+  // Auto Message in Chat
+  let chats=JSON.parse(localStorage.getItem('rt_chat')||'[]');
+  chats.push({from:'system', text:'NEW ORDER: '+name+' - '+item+' - Rs.'+price+' - City: '+city+' - Please Tell Delivery Charges?'});
+  localStorage.setItem('rt_chat', JSON.stringify(chats));
+
+  // Open Chat on Same Page
+  document.getElementById('chatSection').style.display='block';
+  loadChat();
+  alert('Order Placed! Now Ask Delivery Charges in Chat Below.');
+  document.getElementById('chatSection').scrollIntoView();
+}
+function sendMsg(){
+  let t=document.getElementById('chatInput').value;
+  if(!t) return;
+  let chats=JSON.parse(localStorage.getItem('rt_chat')||'[]');
+  chats.push({from:'customer', text:t});
+  localStorage.setItem('rt_chat', JSON.stringify(chats));
+  document.getElementById('chatInput').value='';
+  loadChat();
+}
+function loadChat(){
+  let chats=JSON.parse(localStorage.getItem('rt_chat')||'[]');
+  let box=document.getElementById('chatBox');
+  if(!box) return;
+  box.innerHTML='';
+  chats.forEach(c=>{
+    let cls = c.from=='customer' ? 'msg me' : 'msg adminMsg';
+    box.innerHTML += "<div class='"+cls+"'><b>"+c.from+":</b> "+c.text+"</div>";
+  });
+  box.scrollTop=box.scrollHeight;
+}
+setInterval(loadChat,2000);
+loadChat();
+</script>
+</body>
+</html>

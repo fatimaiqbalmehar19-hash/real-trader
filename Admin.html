@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin - Real Trader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{font-family:Arial;box-sizing:border-box}body{margin:0;background:#FFFFE0;padding:12px}
+.top{background:linear-gradient(to right,#FF0000,#FFFF00);padding:18px;text-align:center;color:#fff;text-shadow:1px 1px 2px #000}
+.box{background:#fff;margin:12px auto;max-width:520px;padding:15px;border-radius:12px;border:2px solid #FFFF00;outline:1px solid #FF0000}
+input{width:100%;padding:10px;margin:5px 0;border:2px solid #FF0000;border-radius:8px}
+button{background:#FF0000;color:#fff;border:none;padding:9px 15px;border-radius:6px;font-weight:bold;margin:3px;cursor:pointer}
+.chatbox{height:250px;overflow-y:auto;border:1px solid #ddd;padding:10px;border-radius:10px;background:#fafafa}
+.msg{padding:8px;margin:5px;border-radius:10px;font-size:14px}
+.me{background:#d1e7ff;text-align:right}
+.other{background:#fff;border:1px solid #ddd}
+.userBtn{width:100%;text-align:left;background:#fff;color:#000;border:2px solid #FF0000;padding:10px;border-radius:10px;margin-bottom:6px;cursor:pointer}
+.userBtn.active{background:#FFFF00}
+</style>
+</head>
+<body>
+<div id="loginBox" class="box" style="text-align:center;margin-top:50px;">
+<h2 style="color:#FF0000;">Admin Login</h2>
+<input type="password" id="pass" placeholder="Admin Password">
+<br><button id="openBtn" type="button" style="width:100%;padding:14px;font-size:16px;margin-top:10px;">Open Admin</button>
+<p id="err" style="color:red;"></p>
+</div>
+<div id="main" style="display:none;">
+<div class="top"><h1>Admin Panel - Real Trader</h1><p>Only Admin Can See This!</p></div>
+<div class="box"><h3>Total Orders: <b id="totalCount">0</b></h3></div>
+<div class="box">
+<h3>Add New Item - Auto Add In Customer App!</h3>
+<input id="newName" placeholder="Item Name">
+<input id="newImg" placeholder="Image Name e.g. tee.jpeg">
+<button onclick="addItem()">Add Item</button>
+</div>
+<div class="box"><h3>All Items - Auto Update In App</h3><div id="itemList"></div></div>
+<div class="box">
+<h3>All Orders</h3>
+<button onclick="clearAllOrders()" style="width:100%;padding:12px;background:black;margin-bottom:10px;">Clear All Orders</button>
+<div id="orderList"></div>
+</div>
+<div class="box">
+<h3>Private Chat</h3>
+<div id="userList"></div>
+<h4 id="chattingWith">No User Selected</h4>
+<div class="chatbox" id="chatBox"></div>
+<input id="replyInput" placeholder="Write Reply..." style="width:100%;margin-top:8px;">
+<button onclick="sendReply()" style="width:100%;padding:12px;margin-top:6px;">Send Reply</button>
+<button onclick="clearChat()" style="width:100%;background:black;margin-top:5px;">Clear This User Chat</button>
+<button onclick="clearUser()" style="width:100%;background:#FF0000;margin-top:5px;border:2px solid black;">Clear This User</button>
+</div>
+</div>
+
+<script>
+document.getElementById('openBtn').addEventListener('click', function(){
+  var v = document.getElementById('pass').value;
+  if(v === "real123"){
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('main').style.display='block';
+    loadAll();
+  }else{
+    document.getElementById('err').innerText="Wrong Password!";
+  }
+});
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyC3rvOfv670PhYP-tVfwN2dkwrI04vfRIA",
+  authDomain: "real-trader-d4a45.firebaseapp.com",
+  projectId: "real-trader-d4a45",
+  storageBucket: "real-trader-d4a45.firebasestorage.app",
+  messagingSenderId: "382468466058",
+  appId: "1:382468466058:web:0bc35c856e9ffdb1f0d473",
+  measurementId: "G-MMJQ3424Z1"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+var selectedChatKey = "";
+var allProducts = [];
+function loadAll(){
+db.collection('products').onSnapshot(function(snap){
+allProducts = [];
+var il = document.getElementById('itemList'); il.innerHTML = "";
+if(snap.empty){ il.innerHTML = "No Items Yet!"; return; }
+snap.forEach(function(doc){
+var p = doc.data(); var id = doc.id;
+allProducts.push({id:id, name:p.name, price:p.price, image:p.image});
+il.innerHTML += "<div style='display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #eee;'><span><b>" + (p.name || '') + "</b></span><button onclick='removeItem(\"" + id + "\")'>Remove</button></div>";
+});
+});
+db.collection('orders').onSnapshot(function(snap){
+var orders = [];
+snap.forEach(function(doc){ orders.push({id:doc.id, data:doc.data()}); });
+document.getElementById('totalCount').innerText = orders.length;
+var box = document.getElementById('orderList'); box.innerHTML = "";
+if(orders.length == 0){ box.innerHTML = "No Orders Yet!"; return; }
+orders.reverse().forEach(function(entry){
+var key = entry.id; var o = entry.data;
+var del = o.delivery || "";
+box.innerHTML += "<div style='border:1px solid #FF0000;padding:12px;border-radius:10px;margin-bottom:10px;'><b>Name:</b> " + (o.name || '') + "<br><b>Item:</b> " + (o.item || '') + "<br><b>Delivery:</b> <input value='" + del + "' onchange='saveDel(\"" + key + "\",this.value)'><br><button onclick='clearOneOrder(\"" + key + "\")' style='width:100%;background:black;margin-top:8px;'>Clear This Order</button></div>";
+});
+});
+loadChatUsers();
+}
+function addItem(){
+var n = document.getElementById('newName').value;
+var img = document.getElementById('newImg').value || "product.jpeg";
+if(!n){ alert("Please Enter Name!"); return; }
+db.collection('products').add({name:n, price:"", image:img}).then(function(){
+alert("Item Added! It Will Show Automatically In Customer App!");
+document.getElementById('newName').value = "";
+document.getElementById('newImg').value = "";
+});
+}
+function removeItem(id){
+if(!confirm("Remove This Item?")) return;
+db.collection('products').doc(id).delete();
+}
+function saveDel(key,val){ db.collection('orders').doc(key).update({delivery:val}); }
+function clearOneOrder(key){ if(!confirm("Clear This Order?")) return; db.collection('orders').doc(key).delete(); }
+function clearAllOrders(){ if(!confirm("Clear All Orders?")) return; db.collection('orders').get().then(function(snap){ snap.forEach(function(d){ d.ref.delete(); }); }); }
+function loadChatUsers(){
+db.collection('chats').onSnapshot(function(snap){
+var ul = document.getElementById('userList'); ul.innerHTML = "";
+if(snap.empty){ ul.innerHTML = "<p>No Chat Yet!</p>"; return; }
+snap.forEach(function(doc){
+var k = doc.id;
+var d = doc.data() || {};
+var nm = d.userName || d.email || k;
+var last = d.lastMessage || "Click To Open Chat";
+var cls = (k === selectedChatKey) ? 'userBtn active' : 'userBtn';
+ul.innerHTML += "<button class='" + cls + "' onclick=\"selectUser('" + k + "')\">User: " + nm + "<br><small>" + last + "</small></button>";
+});
+});
+}
+function selectUser(key){ selectedChatKey = key; document.getElementById('chattingWith').innerText = "Chatting With: " + key; loadChat(); }
+function loadChat(){
+if(!selectedChatKey) return;
+db.collection('chats').doc(selectedChatKey).collection('messages').orderBy('time').onSnapshot(function(snap){
+var box = document.getElementById('chatBox'); box.innerHTML = '';
+if(snap.empty){ box.innerHTML = 'No Messages'; return; }
+snap.forEach(function(d){
+var c = d.data();
+var cls = c.from == 'admin' ? 'msg me' : 'msg other';
+box.innerHTML += "<div class='" + cls + "'><b>" + c.from + ":</b> " + c.text + "</div>";
+});
+box.scrollTop = box.scrollHeight;
+});
+}
+function sendReply(){
+if(!selectedChatKey){ alert("Select User First!"); return; }
+var t = document.getElementById('replyInput').value; if(!t) return;
+db.collection('chats').doc(selectedChatKey).set({lastMessage:t, lastTime:Date.now()}, {merge:true});
+db.collection('chats').doc(selectedChatKey).collection('messages').add({from:'admin', text:t, time:Date.now()});
+document.getElementById('replyInput').value = '';
+}
+function clearChat(){ if(!selectedChatKey) return; if(!confirm("Clear Chat?")) return; db.collection('chats').doc(selectedChatKey).collection('messages').get().then(function(snap){ snap.forEach(function(d){ d.ref.delete(); }); }); selectedChatKey = ""; }
+function clearUser(){
+if(!selectedChatKey){ alert("Select User First!"); return; }
+if(!confirm("Clear This User? User Ka Sara Chat + User Delete Ho Jaye Ga!")) return;
+db.collection('chats').doc(selectedChatKey).collection('messages').get().then(function(snap){
+snap.forEach(function(d){ d.ref.delete(); });
+return db.collection('chats').doc(selectedChatKey).delete();
+}).then(function(){
+alert("User Cleared!");
+document.getElementById('chatBox').innerHTML = '';
+document.getElementById('chattingWith').innerText = "No User Selected";
+selectedChatKey = "";
+});
+}
+</script>
+</body>
+</html>

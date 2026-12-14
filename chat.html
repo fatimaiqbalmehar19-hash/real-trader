@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Chat - Real Trader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{font-family:Arial;box-sizing:border-box}
+body{margin:0;background:#FFFFE0;padding-bottom:130px}
+.top{background:linear-gradient(to right,#FF0000,#FFFF00);padding:15px;text-align:center;color:#fff;display:flex;align-items:center;gap:10px;justify-content:center}
+.top img{width:40px;height:40px;object-fit:contain}
+.msgs{padding:12px;max-width:520px;margin:auto}
+.msg{background:#fff;padding:10px;margin:8px 0;border:2px solid #FFFF00;outline:1px solid #FF0000}
+.msg b{color:#FF0000}
+.msg small{color:grey}
+.bottom{position:fixed;bottom:48px;left:0;right:0;background:#fff;padding:10px;display:flex;gap:8px;border-top:3px solid #FF0000}
+.bottom input{flex:1;padding:11px;border:2px solid #FF0000}
+.bottom button{background:#FF0000;color:#fff;border:none;padding:11px 20px;font-weight:bold}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;border-top:1px solid #eee;padding:10px 0}
+.nav a{text-align:center;text-decoration:none;color:#333;font-size:12px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div class="top">
+<img src="logo.png">
+<div>
+<h2 style="margin:0;">Real Trader - Chat</h2>
+<p style="margin:0;color:#FFFF00;font-weight:bold;">Ask About Delivery Charges & Products!</p>
+</div>
+</div>
+
+<div class="msgs" id="msgs"></div>
+
+<div class="bottom">
+<input id="msgInput" placeholder="Type Your Message... Ask Delivery Charges...">
+<button onclick="sendMsg()">Send</button>
+</div>
+
+<div class="nav">
+<a href="index.html">🏠<br>Home</a>
+<a href="index.html">🛒<br>My Orders</a>
+<a href="chat.html">💬<br>Chat</a>
+<a href="login.html">👤<br>Account</a>
+</div>
+
+<script>
+function loadMsgs(){
+let msgs=JSON.parse(localStorage.getItem('chatMsgs')||'[]');
+let box=document.getElementById('msgs');
+box.innerHTML="";
+if(msgs.length==0) box.innerHTML="<div class='msg' style='text-align:center;'><b>Welcome to Real Trader!</b><br>Ask Here: What Are Delivery Charges For My City?</div>";
+msgs.forEach(function(m){
+box.innerHTML+="<div class='msg'><b>"+m.name+":</b> "+m.text+"<br><small>"+m.time+"</small></div>";
+});
+window.scrollTo(0,document.body.scrollHeight);
+}
+function sendMsg(){
+let t=document.getElementById('msgInput').value;
+if(!t) return;
+let msgs=JSON.parse(localStorage.getItem('chatMsgs')||'[]');
+msgs.push({name:"Customer",text:t,time:new Date().toLocaleString()});
+localStorage.setItem('chatMsgs',JSON.stringify(msgs));
+document.getElementById('msgInput').value="";
+loadMsgs();
+}
+loadMsgs();
+</script>
+
+</body>
+</html>

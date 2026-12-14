@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Real Trader - Home</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF0000">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Real Traders">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#FFFFE0;padding-bottom:75px}
+.top{background:linear-gradient(to right,#FF0000 0%,#FF0000 45%,#FFFF00 100%);padding:12px;position:relative;z-index:10}
+.logo-row{display:flex;align-items:center;gap:10px}
+.logo-row img{width:45px;height:45px;object-fit:contain}
+.logo-row h1{color:#fff;font-size:20px}
+.search{display:flex;margin-top:10px;background:#fff;overflow:hidden;border:2px solid #FFFF00}
+.search input{flex:1;border:none;padding:11px;outline:none;min-width:0}
+.search button{background:#FF0000;color:#fff;border:none;padding:0 18px;font-weight:bold;white-space:nowrap}
+.topmenu{display:flex;gap:6px;margin-top:10px;overflow-x:auto;padding-bottom:4px}
+.topmenu::-webkit-scrollbar{display:none}
+.topmenu a{flex:0 0 auto;min-width:110px;white-space:nowrap;text-align:center;background:#fff;color:#FF0000;font-weight:bold;font-size:12px;padding:9px 14px;border:2px solid #FFFF00;border-radius:20px;text-decoration:none;cursor:pointer}
+.topmenu a.active{background:#FFFF00;color:#000;border:2px solid #FF0000}
+.banner{background:#FF0000;color:#fff;margin:12px;padding:15px;border:3px solid #FFFF00;text-align:center}
+.banner p{color:#FFFF00;font-weight:bold;margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+.card{background:#fff;overflow:hidden;border:2px solid #FFFF00;outline:1px solid #FF0000}
+.card img{width:100%;height:180px;object-fit:contain;background:#fff;padding:5px;cursor:pointer}
+.card-body{padding:10px}.card-body h3{font-size:14px;height:32px}
+.price{color:#FF0000;font-weight:bold;font-size:15px}
+.btns{display:flex;gap:5px;margin-top:8px}
+.buy{flex:1;background:#FF0000;color:#fff;border:none;padding:8px;font-weight:bold;font-size:12px;cursor:pointer}
+.add{flex:1;background:#FFFF00;color:#000;border:1px solid #FF0000;padding:8px;font-weight:bold;font-size:12px;cursor:pointer}
+.chatbtn{flex:1;background:#FF8C00;color:#fff;border:none;padding:8px;font-weight:bold;font-size:12px;cursor:pointer}
+.order-box{background:#fff;margin:12px;padding:15px;border:2px solid #FFFF00;outline:1px solid #FF0000}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;border-top:3px solid #FF0000;padding:10px 0;z-index:20}
+.bottom a{text-align:center;text-decoration:none;color:#333;font-size:12px;font-weight:bold;cursor:pointer}
+.bottom a.active{color:#FF0000}.badge{background:#FF0000;color:#fff;font-size:10px;padding:2px 6px}
+.popup{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:100;text-align:center;padding:20px}
+.popup img{width:100%;max-width:500px;max-height:80vh;object-fit:contain;margin-top:30px;border:3px solid #FFFF00}
+.popup span{position:absolute;top:15px;right:20px;color:#fff;font-size:35px;cursor:pointer;font-weight:bold}
+.popup p{color:#FFFF00;font-weight:bold;margin-top:10px}
+.chatbox{height:220px;overflow-y:auto;border:1px solid #ddd;padding:10px;background:#fafafa;border-radius:10px}
+.msg{padding:8px;margin:5px;border-radius:10px;font-size:14px}
+.me{background:#dcf8c6;text-align:right}
+.adminMsg{background:#fff;border:1px solid #ddd}
+.chatInput{width:100%;padding:11px;margin-top:8px;border:1px solid #ccc;border-radius:8px}
+.cart-item{display:flex;justify-content:space-between;align-items:center;border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo-row"><img src="logo.png"><h1>Real Trader</h1><span onclick="showCart()" style="margin-left:auto;background:#fff;padding:5px 10px;font-weight:bold;cursor:pointer;">🛒 <span id="cartCount">0</span> View Cart</span></div>
+<div class="search"><input id="searchInput" placeholder="Search Commode, Tap, Shower..." onkeyup="searchItem()"><button onclick="searchItem()">Search</button></div>
+<div class="topmenu">
+<a onclick="showHome()" id="topHome" class="active">🏠 Home</a>
+<a onclick="showOrders()" id="topOrders">🛒 My Orders</a>
+<a onclick="showAbout()" id="topAbout">ℹ️ About Us</a>
+<a href="login.html">👤 Login</a>
+</div>
+</div>
+<div id="homeSection">
+<div class="banner"><h2>35 Years Trusted Store!</h2><p>Products - Best Quality - Gujranwala</p></div>
+<div class="grid" id="grid"></div>
+<p id="noResult" style="display:none;text-align:center;padding:20px;color:#FF0000;font-weight:bold;">No Product Found!</p>
+<p style="text-align:center;padding:10px;color:#FF0000;font-weight:bold;">Real Trader - Gujranwala | Owner: Amjad Iqbal</p>
+</div>
+<div id="cartSection" style="display:none;padding:12px;">
+<h2 style="text-align:center;color:#FF0000;">My Cart</h2>
+<div id="cartList"></div>
+<div class="order-box" id="cartEmpty" style="text-align:center;">Cart Is Empty!</div>
+<button onclick="showHome()" style="width:100%;padding:12px;background:#FFFF00;border:1px solid #FF0000;font-weight:bold;margin-top:10px;">Continue Shopping</button>
+</div>
+<div id="myOrdersSection" style="display:none;padding:12px;">
+<h2 style="text-align:center;color:#FF0000;">My Orders</h2>
+<div id="orderList"></div>
+</div>
+<div id="chatSection" style="display:none;padding:12px;">
+<h2 style="text-align:center;color:#FF0000;">💬 Private Chat</h2>
+<p style="text-align:center;color:green;font-weight:bold;">🔒 Private - Only You And Admin Can See</p>
+<div class="order-box" id="chatLockBox" style="display:none;text-align:center;">
+<p><b>Please Login First!</b></p>
+<button onclick="window.location.href='login.html'" style="width:100%;padding:12px;background:#FF0000;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:10px;">Login</button>
+</div>
+<div class="order-box" id="chatMainBox">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+<b>Chat With Admin</b>
+<button onclick="clearChat()" style="background:black;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">Clear Chat</button>
+</div>
+<div class="chatbox" id="chatBox"></div>
+<input class="chatInput" id="chatInput" placeholder="Write Message...">
+<button onclick="sendMsg()" style="width:100%;padding:12px;background:#FF0000;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:8px;">Send Message</button>
+<div id="afterChatBox" style="display:none;margin-top:12px;text-align:center;border-top:2px dashed #FF0000;padding-top:10px;">
+<p style="color:green;font-weight:bold;">✅ Message Sent! Now You Can Order!</p>
+<p id="afterChatItem" style="font-weight:bold;margin:6px 0;"></p>
+<button id="afterChatOrderBtn" onclick="orderFromChat()" style="width:100%;padding:12px;background:#FF0000;color:#fff;border:none;border-radius:10px;font-weight:bold;">Order Now - Buy Now</button>
+<button onclick="showHome()" style="width:100%;padding:10px;background:#FFFF00;border:1px solid #FF0000;font-weight:bold;margin-top:6px;">Back To Home</button>
+</div>
+</div>
+</div>
+<div id="aboutSection" style="display:none;padding:12px;">
+<h2 style="text-align:center;color:#FF0000;">About Us</h2>
+<div class="order-box" style="text-align:center;line-height:1.8;">
+<h3>Real Trader - Gujranwala</h3>
+<p><b>Owner:</b> Amjad Iqbal</p>
+<p><b>Experience:</b> 35 Years Trusted Store!</p>
+<p><b>Quality:</b> Best Quality Products</p>
+<p><b>City:</b> Gujranwala</p>
+<button onclick="showHome()" style="width:100%;padding:12px;background:#FF0000;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:10px;">Back To Home</button>
+</div>
+</div>
+<div class="popup" id="imgPopup" onclick="closeImg()"><span onclick="closeImg()">✖</span><img id="fullImg" src=""><p id="fullName"></p></div>
+<div class="bottom">
+<a onclick="showHome()" id="homeBtn" class="active">🏠<br>Home</a>
+<a onclick="showOrders()" id="orderBtn">🛒<br>My Orders <span class="badge" id="cartBadge">0</span></a>
+<a onclick="showChat()" id="chatBtn">💬<br>Chat</a>
+<a href="login.html">👤<br>Account</a>
+</div>
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyC3rvOfv670PhYP-tVfwN2dkwrI04vfRIA",
+  authDomain: "real-trader-d4a45.firebaseapp.com",
+  projectId: "real-trader-d4a45",
+  storageBucket: "real-trader-d4a45.firebasestorage.app",
+  messagingSenderId: "382468466058",
+  appId: "1:382468466058:web:0bc35c856e9ffdb1f0d473",
+  measurementId: "G-MMJQ3424Z1"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+let products = [];
+let cartItems = [];
+let chatItemName = "";
+let chatItemPrice = "";
+let defaultProducts=[
+["Tee","221","tee.jpeg"],
+["Elbow","450","elbow.jpeg"],
+["Elbow Bush","450","elbowbush.jpeg"],
+["End Cap","300","endcap.jpeg"],
+["Accessory Set","1500","accessory.jpeg"],
+["Tee with bush","222","tee2.jpeg"],
+["Socket","600","socket.jpeg"],
+["Socket","600","socket2.jpeg"],
+["Flush Tank 101","4800","flushtank101.jpeg"],
+["Muslim Shower Body Chrome","1800","muslim-shower.jpeg"],
+["Tee","1200","tee.jpeg"],
+["Tee with Bush","1300","tee-bush.jpeg"],
+["Double Bib Cock","1500","double-bibcock.jpeg"],
+["Union","1100","union.jpeg"],
+["Toilet Seat","2200","toilet-seat.jpeg"],
+["Mono Block Motor","9500","motor.jpeg"],
+["Pipe 1 Meter","500","pipe.jpeg"],
+["Floor Waste Jali Plastic","800","jali.jpeg"],
+["Thimble 90 Degree","450","thimble90.jpeg"],
+["Mirror","800","mirror.jpeg"],
+["Muslim Shower VIP","1800","muslim-shower-vip.jpeg"],
+["Steel Waste Jali","900","steel-jali.jpeg"],
+["Commode Kit","1200","commode-kit.jpeg"],
+["Muslim Shower VIP Body","1500","muslim-shower-vip2.jpeg"],
+["Muslim Shower VIP Pink","1800","muslim-shower-pink.jpeg"],
+["Basin Mixer","4200","basin-mixer.jpeg"],
+["Bib Cock Plastic Mohra","950","bibcock-plastic.jpeg"],
+["Bolt Kit","800","bolt-kit.jpeg"],
+["Tanki Football","600","tanki-football.jpeg"]
+];
+function fixImageName(img){
+  if(!img) return "logo.png";
+  img = img.trim();
+  if(img.toLowerCase().endsWith(".jpg")){ img = img.slice(0,-4) + ".jpeg"; }
+  return img;
+}
+db.collection('products').onSnapshot(function(snap){
+  if(snap.empty){
+    defaultProducts.forEach(function(p){ db.collection('products').add({name:p[0], price:p[1], image:p[2]}); });
+    products = defaultProducts;
+  } else {
+    products = [];
+    snap.forEach(function(doc){
+      let d = doc.data();
+      if(d.name){ products.push([d.name, d.price, fixImageName(d.image)]); }
+      else { let vals = Object.values(d); products.push([vals[0], vals[1], fixImageName(vals[2])]); }
+    });
+  }
+  showProducts(products);
+});
+function showProducts(list){
+let grid=document.getElementById('grid');grid.innerHTML="";
+if(!list || list.length==0){document.getElementById('noResult').style.display='block';return;}
+document.getElementById('noResult').style.display='none';
+list.forEach(function(p){
+let img=fixImageName(p[2]);
+grid.innerHTML+='<div class="card"><img onclick="openImg(\''+img+'\',\''+p[0]+'\')" src="'+img+'" onerror="this.src=\'logo.png\'"><div class="card-body"><h3>'+p[0]+'</h3><div class="price">DM For Price - Chat To Ask</div><p style="font-size:11px;color:#FF0000;">Click Picture To View Full</p><div class="btns"><button class="chatbtn" onclick="chatForPrice(\''+p[0]+'\',\''+p[1]+'\')">Chat For Price</button><button class="add" onclick="addCart(this,\''+p[0]+'\',\''+p[1]+'\')">Add to Cart</button></div></div></div>';
+});
+}
+function chatForPrice(itemName, itemPrice){
+  chatItemName = itemName; chatItemPrice = itemPrice;
+  showChat();
+  setTimeout(function(){
+    document.getElementById('chatInput').value = "Hi, What is price of " + itemName + " ?";
+    document.getElementById('chatInput').focus();
+  }, 300);
+}
+function orderFromChat(){
+  if(!chatItemName){ alert("Please Select Item First!"); showHome(); return; }
+  goCheckout(chatItemName, chatItemPrice);
+}
+let count=0;
+function addCart(btn,n,pr){
+  cartItems.push({name:n, price:pr});
+  count++;document.getElementById('cartCount').innerText=count;document.getElementById('cartBadge').innerText=count;
+  alert(n+" Added to Cart!");
+}
+function showCart(){
+  hideAll();
+  document.getElementById('cartSection').style.display='block';
+  let box=document.getElementById('cartList'); box.innerHTML="";
+  if(cartItems.length==0){ document.getElementById('cartEmpty').style.display='block'; return; }
+  document.getElementById('cartEmpty').style.display='none';
+  cartItems.forEach(function(item, idx){
+    box.innerHTML+="<div class='cart-item'><span><b>"+item.name+"</b><br><small>DM For Price - Chat To Ask</small></span><div><button onclick=\"goCheckout('"+item.name+"','"+item.price+"')\" style='background:#FF0000;color:#fff;border:none;padding:8px 12px;font-weight:bold;border-radius:6px;'>Buy Now</button> <button onclick=\"removeFromCart("+idx+")\" style='background:black;color:#fff;border:none;padding:8px 10px;border-radius:6px;'>Remove</button></div></div>";
+  });
+}
+function removeFromCart(i){ cartItems.splice(i,1); count=cartItems.length; document.getElementById('cartCount').innerText=count; document.getElementById('cartBadge').innerText=count; showCart(); }
+function goCheckout(n,pr){localStorage.setItem('checkoutItem',n);localStorage.setItem('checkoutPrice',pr);window.location.href='checkout.html';}
+function searchItem(){let q=document.getElementById('searchInput').value.toLowerCase();if(q==""){showProducts(products);return;}let filtered=products.filter(function(p){return p[0].toLowerCase().includes(q);});showProducts(filtered);}
+function hideAll(){document.getElementById('homeSection').style.display='none';document.getElementById('myOrdersSection').style.display='none';document.getElementById('chatSection').style.display='none';document.getElementById('aboutSection').style.display='none';document.getElementById('cartSection').style.display='none';document.getElementById('homeBtn').classList.remove('active');document.getElementById('orderBtn').classList.remove('active');document.getElementById('chatBtn').classList.remove('active');document.getElementById('topHome').classList.remove('active');document.getElementById('topOrders').classList.remove('active');document.getElementById('topAbout').classList.remove('active');}
+function showHome(){hideAll();document.getElementById('homeSection').style.display='block';document.getElementById('homeBtn').classList.add('active');document.getElementById('topHome').classList.add('active');}
+function showOrders(){
+hideAll();document.getElementById('myOrdersSection').style.display='block';document.getElementById('orderBtn').classList.add('active');document.getElementById('topOrders').classList.add('active');
+let myEmail = localStorage.getItem('currentUser')||'guest';
+db.collection('orders').where('email','==',myEmail).get().then(function(snap){
+let box=document.getElementById('orderList');
+if(snap.empty){box.innerHTML="<div class='order-box' style='text-align:center;'>No Orders Yet!</div>";return;}
+let orders=[];
+snap.forEach(function(d){ orders.push(d.data()); });
+box.innerHTML="";
+orders.reverse().forEach(function(o){
+let del=o.delivery||"Chat To Ask";
+box.innerHTML+="<div class='order-box'><b>Name:</b> "+o.name+"<br><b>Address:</b> "+o.address+"<br><b>City:</b> "+(o.city||'')+"<br><b>Item:</b> "+o.item+"<br><b>Price:</b> DM For Price - Chat To Ask<br><b>Delivery Charges:</b> "+del+"<br><b style='color:#FF0000;font-size:18px;'>Total: DM For Price</b><br><small>"+o.date+"</small><br><button onclick=\"showChat()\" style='width:100%;padding:10px;background:#FFFF00;border:1px solid #FF0000;font-weight:bold;margin-top:8px;'>Private Chat For This Order</button></div>";
+});
+});
+}
+function isLoggedIn(){ return !!(localStorage.getItem('currentUser')||localStorage.getItem('userEmail')); }
+function showChat(){
+hideAll();document.getElementById('chatSection').style.display='block';document.getElementById('chatBtn').classList.add('active');
+if(!isLoggedIn()){ document.getElementById('chatLockBox').style.display='block'; document.getElementById('chatMainBox').style.display='none'; }
+else { document.getElementById('chatLockBox').style.display='none'; document.getElementById('chatMainBox').style.display='block'; loadChat(); }
+}
+function showAbout(){hideAll();document.getElementById('aboutSection').style.display='block';document.getElementById('topAbout').classList.add('active');}
+function getChatKey(){ let e=(localStorage.getItem('currentUser')||'guest').replace(/[^a-zA-Z0-9]/g,'_'); return e; }
+function sendMsg(){
+if(!isLoggedIn()){alert("Please Login First!");window.location.href='login.html';return;}
+let t=document.getElementById('chatInput').value; if(!t) return;
+let myEmail = localStorage.getItem('currentUser')||'guest';
+let myName = localStorage.getItem('userName')||myEmail;
+db.collection('chats').doc(getChatKey()).set({email:myEmail, userName:myName, lastMessage:t, lastTime:Date.now()}, {merge:true});
+db.collection('chats').doc(getChatKey()).collection('messages').add({from:'customer', text:t, time:Date.now()});
+document.getElementById('chatInput').value='';
+document.getElementById('afterChatBox').style.display='block';
+if(chatItemName){ document.getElementById('afterChatItem').innerText="Item: "+chatItemName; }
+}
+function clearChat(){
+if(!confirm("Clear Chat? All Messages Will Be Deleted!")) return;
+db.collection('chats').doc(getChatKey()).collection('messages').get().then(function(snap){
+  snap.forEach(function(d){ d.ref.delete(); });
+  document.getElementById('afterChatBox').style.display='none';
+  alert("Chat Cleared!");
+});
+}
+function loadChat(){
+db.collection('chats').doc(getChatKey()).collection('messages').orderBy('time').onSnapshot(function(snap){
+let box=document.getElementById('chatBox'); if(!box) return;
+box.innerHTML='';
+if(snap.empty){box.innerHTML='<p style="text-align:center;color:grey;">No Messages Yet.</p>';return;}
+snap.forEach(function(d){
+let c=d.data();
+let cls = c.from=='customer' ? 'msg me' : 'msg adminMsg';
+box.innerHTML += "<div class='"+cls+"'><b>"+c.from+":</b> "+c.text+"</div>";
+});
+box.scrollTop=box.scrollHeight;
+});
+}
+function openImg(src,name){document.getElementById('fullImg').src=src;document.getElementById('fullName').innerText=name;document.getElementById('imgPopup').style.display='block';}
+function closeImg(){document.getElementById('imgPopup').style.display='none';}
+</script>
+</body>
+</html>

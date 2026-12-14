@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login - Real Trader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<style>
+*{font-family:Arial;box-sizing:border-box}body{margin:0;background:#FFFFE0;padding:12px}
+.top{background:linear-gradient(to right,#FF0000,#FFFF00);padding:18px;text-align:center;color:#fff;text-shadow:1px 1px 2px #000}
+.box{background:#fff;margin:12px auto;max-width:420px;padding:20px;border-radius:12px;border:2px solid #FFFF00;outline:1px solid #FF0000;text-align:center}
+input{width:100%;padding:12px;margin:8px 0;border:2px solid #FF0000;border-radius:8px}
+button{width:100%;padding:12px;background:#FF0000;color:#fff;border:none;border-radius:8px;font-weight:bold;margin-top:8px;cursor:pointer}
+.link{color:#FF0000;font-weight:bold;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="top"><h1>Real Trader</h1><p>Login / Sign Up</p></div>
+
+<div class="box" id="loginBox">
+<h2 style="color:#FF0000;">Login</h2>
+<input id="loginName" placeholder="Full Name">
+<input id="loginEmail" type="email" placeholder="Email">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="doLogin()">Login</button>
+<p id="loginErr" style="color:red;"></p>
+<p>New User? <span class="link" onclick="showSignup()">Create Account</span></p>
+<button onclick="goHome()" style="background:#FFFF00;color:#000;border:1px solid #FF0000;">Back To Home</button>
+</div>
+
+<div class="box" id="signupBox" style="display:none;">
+<h2 style="color:#FF0000;">Create Account</h2>
+<input id="signupName" placeholder="Full Name">
+<input id="signupEmail" type="email" placeholder="Email">
+<input id="signupPass" type="password" placeholder="Password">
+<input id="signupPhone" placeholder="Phone Number">
+<button onclick="doSignup()">Create Account</button>
+<p id="signupErr" style="color:red;"></p>
+<p>Already Have Account? <span class="link" onclick="showLogin()">Login</span></p>
+</div>
+
+<div class="box" id="successBox" style="display:none;">
+<h2 style="color:green;">Login Successful!</h2>
+<p id="welcomeText"></p>
+<button onclick="goHome()">Go To Home</button>
+<button onclick="doLogout()" style="background:black;">Logout</button>
+</div>
+
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyC3rvOfv670PhYP-tVfwN2dkwrI04vfRIA",
+  authDomain: "real-trader-d4a45.firebaseapp.com",
+  projectId: "real-trader-d4a45",
+  storageBucket: "real-trader-d4a45.firebasestorage.app",
+  messagingSenderId: "382468466058",
+  appId: "1:382468466058:web:0bc35c856e9ffdb1f0d473",
+  measurementId: "G-MMJQ3424Z1"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+
+function showSignup(){ document.getElementById('loginBox').style.display='none'; document.getElementById('signupBox').style.display='block'; document.getElementById('successBox').style.display='none'; }
+function showLogin(){ document.getElementById('loginBox').style.display='block'; document.getElementById('signupBox').style.display='none'; document.getElementById('successBox').style.display='none'; }
+function goHome(){ window.location.href='index.html'; }
+
+function doSignup(){
+  let name=document.getElementById('signupName').value.trim();
+  let email=document.getElementById('signupEmail').value.trim().toLowerCase();
+  let pass=document.getElementById('signupPass').value;
+  let phone=document.getElementById('signupPhone').value.trim();
+  if(!name||!email||!pass){ document.getElementById('signupErr').innerText="Please Fill Name, Email and Password!"; return; }
+  let key=email.replace(/[^a-zA-Z0-9]/g,'_');
+  db.collection('users').doc(key).get().then(function(doc){
+    if(doc.exists){ document.getElementById('signupErr').innerText="This Email Already Exists! Please Login!"; return; }
+    db.collection('users').doc(key).set({name:name, email:email, password:pass, phone:phone, time:Date.now()}).then(function(){
+      localStorage.setItem('currentUser', email);
+      localStorage.setItem('userEmail', email);
+      localStorage.setItem('userName', name);
+      document.getElementById('signupErr').innerText="";
+      document.getElementById('welcomeText').innerText="Welcome "+name+"! You Are Logged In!";
+      document.getElementById('loginBox').style.display='none';
+      document.getElementById('signupBox').style.display='none';
+      document.getElementById('successBox').style.display='block';
+    });
+  });
+}
+
+function doLogin(){
+  let name=document.getElementById('loginName').value.trim();
+  let email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  let pass=document.getElementById('loginPass').value;
+  if(!name||!email||!pass){ document.getElementById('loginErr').innerText="Please Fill Name, Email and Password!"; return; }
+  let key=email.replace(/[^a-zA-Z0-9]/g,'_');
+  db.collection('users').doc(key).get().then(function(doc){
+    if(!doc.exists){ document.getElementById('loginErr').innerText="Account Not Found! Please Create Account First!"; return; }
+    let u=doc.data();
+    if(u.password!==pass){ document.getElementById('loginErr').innerText="Wrong Password!"; return; }
+    if(u.name && u.name.toLowerCase()!==name.toLowerCase()){ document.getElementById('loginErr').innerText="Name Does Not Match With This Email!"; return; }
+    localStorage.setItem('currentUser', u.email);
+    localStorage.setItem('userEmail', u.email);
+    localStorage.setItem('userName', u.name||name);
+    document.getElementById('loginErr').innerText="";
+    document.getElementById('welcomeText').innerText="Welcome Back "+(u.name||name)+"!";
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('signupBox').style.display='none';
+    document.getElementById('successBox').style.display='block';
+  });
+}
+
+function doLogout(){
+  localStorage.removeItem('currentUser');
+  localStorage.removeItem('userEmail');
+  localStorage.removeItem('userName');
+  showLogin();
+}
+
+let already = localStorage.getItem('currentUser');
+if(already){
+  document.getElementById('welcomeText').innerText="You Are Already Logged In As "+already;
+  document.getElementById('loginBox').style.display='none';
+  document.getElementById('successBox').style.display='block';
+}
+</script>
+</body>
+</html>
