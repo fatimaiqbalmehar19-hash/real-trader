@@ -87,13 +87,13 @@ snap.forEach(function(doc){var p=doc.data();var id=doc.id;
 il.innerHTML+="<div style='display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #eee;'><span><b>"+(p.name||'')+"</b></span><button onclick='removeItem(\""+id+"\")'>Remove</button></div>";});
 });
 db.collection('orders').onSnapshot(function(snap){
-var orders=[];snap.forEach(function(doc){orders.push({id:doc.id,data:[STRIPPED]
+var orders=[];snap.forEach(function(doc){orders.push({id:doc.id,data:doc.data()});});
 document.getElementById('totalCount').innerText=orders.length;
 var box=document.getElementById('orderList');box.innerHTML="";
 if(orders.length==0){box.innerHTML="No Orders Yet!";return;}
 orders.reverse().forEach(function(entry){var key=entry.id;var o=entry.data;
 var price=parseInt(o.price)||0;var del=parseInt(o.delivery)||0;var total=o.total||(price+del);
-box.innerHTML+="<div style='border:1px solid #FF0000;padding:12px;border-radius:10px;margin-bottom:10px;'><b>Name:</b> "+(o.name||'')+"<br><b>Item:</b> "+(o.item||'')+"<br><b>Price:</b> Rs. "+price+"<br><b>Delivery:</b> Rs. "+del+"<br><b style='color:#FF0000;'>Total: Rs. "+total+"</b><br><button onclick='clearOneOrder(\""+key+"\")' style='width:100%;background:black;margin-top:8px;'>Clear This Order</button></div>";});
+box.innerHTML+="<div style='border:1px solid #FF0000;padding:12px;border-radius:10px;margin-bottom:10px;'><b>Name:</b> "+(o.name||'')+"<br><b>Phone:</b> "+(o.phone||'')+"<br><b>Address:</b> "+(o.address||'')+"<br><b>City:</b> "+(o.city||'')+"<br><b>Item:</b> "+(o.item||'')+"<br><b>Price:</b> Rs. "+price+"<br><b>Delivery:</b> Rs. "+del+"<br><b style='color:#FF0000;'>Total: Rs. "+total+"</b><br><small>"+(o.date||'')+"</small><br><button onclick='clearOneOrder(\""+key+"\")' style='width:100%;background:black;margin-top:8px;'>Clear This Order</button></div>";});
 });
 loadChatUsers();
 }
